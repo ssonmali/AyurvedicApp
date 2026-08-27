@@ -20,6 +20,7 @@ export const linking: LinkingOptions<RootTabParamList> = {
           Cart: 'cart',
           CheckoutSummary: 'checkout',
           Wishlist: 'wishlist',
+          Orders: 'orders',
         },
       },
       RecordsTab: {

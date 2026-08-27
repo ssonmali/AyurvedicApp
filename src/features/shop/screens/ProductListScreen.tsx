@@ -16,6 +16,7 @@ import {useProductFilters} from '../hooks/useProductFilters';
 import {useProducts} from '../hooks/useProducts';
 import {selectCartItemCount, useCartStore} from '../store/cartStore';
 import {useWishlistStore} from '../store/wishlistStore';
+import {selectPendingOrderCount, useOrderStore} from '../store/orderStore';
 import type {Product} from '../types';
 
 const SKELETON_ROW_HEIGHT = 168;
@@ -43,6 +44,7 @@ export const ProductListScreen = () => {
   const toggleWishlist = useWishlistStore(state => state.toggle);
   // A Set snapshot compared shallowly: rows re-render on wishlist change only.
   const wishlistIds = useWishlistStore(useShallow(state => state.ids));
+  const pendingOrders = useOrderStore(selectPendingOrderCount);
 
   const openProduct = useCallback(
     (productId: string) => navigation.navigate('ProductDetail', {productId}),
@@ -112,6 +114,13 @@ export const ProductListScreen = () => {
             label="Saved"
             variant="ghost"
             onPress={() => navigation.navigate('Wishlist')}
+          />
+          <Button
+            testID="open-orders"
+            label={pendingOrders > 0 ? `Orders (${pendingOrders})` : 'Orders'}
+            variant="ghost"
+            onPress={() => navigation.navigate('Orders')}
+            accessibilityHint="Shows your past orders and their sync status"
           />
         </View>
 

@@ -12,6 +12,7 @@ export type ShopStackParamList = {
   Cart: undefined;
   CheckoutSummary: undefined;
   Wishlist: undefined;
+  Orders: undefined;
 };
 
 export type RecordsStackParamList = {

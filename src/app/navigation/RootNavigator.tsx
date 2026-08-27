@@ -35,6 +35,7 @@ const CheckoutSummaryScreen = lazyScreen(
   () => import('@features/shop/screens/CheckoutSummaryScreen.lazy'),
 );
 const WishlistScreen = lazyScreen(() => import('@features/shop/screens/WishlistScreen.lazy'));
+const OrdersScreen = lazyScreen(() => import('@features/shop/screens/OrdersScreen.lazy'));
 const RecordDetailScreen = lazyScreen(
   () => import('@features/records/screens/RecordDetailScreen.lazy'),
 );
@@ -93,6 +94,7 @@ const ShopNavigator = () =>
       <ShopStack.Screen name="Cart" component={CartScreen} options={{title: 'Cart'}} />
       <ShopStack.Screen name="CheckoutSummary" component={CheckoutSummaryScreen} options={{title: 'Checkout'}} />
       <ShopStack.Screen name="Wishlist" component={WishlistScreen} options={{title: 'Saved'}} />
+      <ShopStack.Screen name="Orders" component={OrdersScreen} options={{title: 'Orders'}} />
     </ShopStack.Navigator>,
   );
 

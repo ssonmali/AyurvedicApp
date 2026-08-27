@@ -5,7 +5,7 @@ import {createId} from '@core/utils/id';
 
 const log = createLogger('sync-queue');
 
-export type SyncTaskType = 'booking.create' | 'booking.cancel' | 'cart.sync';
+export type SyncTaskType = 'booking.create' | 'booking.cancel' | 'order.create' | 'cart.sync';
 
 export interface SyncTask<TPayload = unknown> {
   readonly id: string;

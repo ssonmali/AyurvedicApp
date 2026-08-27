@@ -10,6 +10,7 @@ import type {ShopStackParamList} from '@app/navigation/types';
 import {CartSummary} from '../components/CartSummary';
 import {useCart} from '../hooks/useCart';
 import {useCartStore} from '../store/cartStore';
+import {useOrderStore} from '../store/orderStore';
 
 export const CheckoutSummaryScreen = () => {
   const theme = useTheme();
@@ -17,18 +18,30 @@ export const CheckoutSummaryScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<ShopStackParamList>>();
   const {lines, totals, isEmpty} = useCart();
   const clear = useCartStore(state => state.clear);
+  const place = useOrderStore(state => state.place);
   const {isConnected} = useConnectivity();
   const [placing, setPlacing] = useState(false);
 
-  const placeOrder = useCallback(() => {
+  const placeOrder = useCallback(async () => {
     setPlacing(true);
-    // The order endpoint is out of scope for this build; the cart clears and
-    // the user is returned to the catalogue.
-    clear();
-    setPlacing(false);
-    toast.show({tone: 'success', message: 'Order placed. You will get a confirmation shortly.'});
-    navigation.navigate('ProductList');
-  }, [clear, navigation, toast]);
+    try {
+      const order = await place(lines);
+      clear();
+      toast.show({
+        tone: 'success',
+        message:
+          order.status === 'pending-sync'
+            ? 'Order saved. It will be sent once you are back online.'
+            : 'Order placed.',
+        action: {label: 'View orders', onPress: () => navigation.navigate('Orders')},
+      });
+      navigation.navigate('Orders');
+    } catch (error) {
+      toast.showError(error);
+    } finally {
+      setPlacing(false);
+    }
+  }, [clear, lines, navigation, place, toast]);
 
   if (isEmpty) {
     return (
@@ -67,7 +80,8 @@ export const CheckoutSummaryScreen = () => {
           <View style={{marginTop: theme.spacing.lg}}>
             <Badge label="Offline" tone="warning" />
             <Text variant="caption" color="textSecondary" style={{marginTop: theme.spacing.sm}}>
-              You can review your order offline, but placing it needs a connection.
+              You can still place this order. It is saved on your device and sent
+              automatically once you reconnect.
             </Text>
           </View>
         ) : null}
@@ -85,7 +99,6 @@ export const CheckoutSummaryScreen = () => {
           label={`Place order · ₹${totals.total}`}
           onPress={placeOrder}
           loading={placing}
-          disabled={!isConnected}
         />
       </View>
     </Screen>

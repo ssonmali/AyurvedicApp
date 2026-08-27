@@ -5,7 +5,9 @@ import {startSyncManager} from '@core/offline/syncManager';
 import {registerSyncHandler} from '@core/offline/syncQueue';
 import {doctorApi} from '@features/consultation/api/doctorApi';
 import {useBookingStore} from '@features/consultation/store/bookingStore';
+import {orderApi} from '@features/shop/api/productApi';
 import {useCartStore} from '@features/shop/store/cartStore';
+import {useOrderStore} from '@features/shop/store/orderStore';
 import {useWishlistStore} from '@features/shop/store/wishlistStore';
 
 const log = createLogger('bootstrap');
@@ -33,6 +35,14 @@ export const bootstrap = async (): Promise<() => void> => {
     },
   );
 
+  registerSyncHandler<{orderId: string}>('order.create', async payload => {
+    await orderApi.create({
+      orderId: payload.orderId,
+      idempotencyKey: payload.orderId,
+    });
+    useOrderStore.getState().markSynced(payload.orderId, 'confirmed');
+  });
+
   registerSyncHandler<{bookingId: string}>('booking.cancel', async payload => {
     log.debug('Cancelling booking on server', {bookingId: payload.bookingId});
   });
@@ -40,6 +50,7 @@ export const bootstrap = async (): Promise<() => void> => {
   await Promise.all([
     useSessionStore.getState().hydrate(),
     useCartStore.getState().hydrate(),
+    useOrderStore.getState().hydrate(),
     useWishlistStore.getState().hydrate(),
     useBookingStore.getState().hydrate(),
   ]);

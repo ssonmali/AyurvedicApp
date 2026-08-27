@@ -9,7 +9,7 @@ All three modules are feature-complete: listing, search, multi-filter, sorting, 
 | Module | Implemented |
 |---|---|
 | **Consultations** | Doctor listing · search · filters (speciality, mode, rating, fee) · sort · doctor detail · seven-day slot picker · booking · upcoming list · cancel. Rejects expired slots, exact double bookings, and overlaps across different doctors. |
-| **Shop** | Product listing · infinite scroll · search · multi-filter (category, brand, concern, price, stock, rating) · four sort orders · product detail · cart with quantity steppers · wishlist · checkout summary. Cart and wishlist persist locally. |
+| **Shop** | Product listing · infinite scroll · search · multi-filter (category, brand, concern, price, stock, rating) · four sort orders · product detail · cart with quantity steppers · wishlist · checkout summary · order history. Cart, wishlist and orders persist locally; orders placed offline queue and settle on reconnect. |
 | **Health Records** | Timeline · search · filters (type, tag, period) · tappable tags · month/year grouping with sticky headers · attachment thumbnails with a lightbox · record detail. |
 
 ### Bonus items implemented
@@ -225,6 +225,7 @@ npm test
 | `useProductFilters.test.ts` | Multi-dimension counting, price-band clearing, full reset |
 | `useCart.test.ts` | Derived totals, quantity changes, free-delivery threshold crossing, memo stability |
 | `useRecordFilters.test.ts` | Type/tag/period counting, grouping treated as a view preference |
+| `orderStore.test.ts` | Placement and queueing, empty-order rejection, price snapshotting, delivery threshold, ordering, sync reconciliation |
 | `session.test.ts` | Refresh success, concurrent-401 coalescing, re-refresh after settle, expiry on failure |
 | `featureFlags.test.ts` | Local defaults, remote overrides, subscriber re-render on a kill switch |
 | `utils.test.ts` | Backoff growth and cap, interval overlap, date helpers, timeout |
@@ -247,7 +248,8 @@ Tests target business logic, hooks and pure utilities — the code where a regre
 - **Filter state as a reducer, not `useState` per field.** Slightly more code, but each user action produces exactly one new filter object — and that object is a React Query cache key, so extra identities would mean extra cache entries and extra fetches.
 - **PDF thumbnails are generated placeholders.** Rasterising a PDF's first page needs a native module and a real file; the thumbnail only has to identify the file, and the lightbox says what it is. A production build would swap in `react-native-pdf`.
 - **Wishlist stores ids, not product snapshots.** Rows rehydrate through the same detail queries the product page uses, so a saved product's price and stock are never frozen at the moment of saving. The cost is N queries for N saved items, served from cache after first view.
-- **Checkout does not post an order.** There is no order endpoint in scope; the button clears the cart and confirms. The offline-disabled state and the summary derivation are real.
+- **Orders snapshot their lines; the wishlist does not.** A receipt must show what was actually paid, so an order copies name, price and quantity at checkout. A saved product must show today's price, so the wishlist stores ids and rehydrates. Opposite choices, same reasoning applied to different questions.
+- **Order history goes beyond the brief.** The Shop requirements end at "Checkout Summary". Orders were added because checkout that leaves no receipt is a dead end for the user, and the booking queue made it cheap — the same sync-queue and idempotency machinery.
 
 ---
 
@@ -261,4 +263,4 @@ Tests target business logic, hooks and pure utilities — the code where a regre
 - Biometric unlock in front of Health Records, backed by the existing `SecureStore` port.
 - Performance monitoring and crash reporting attached as `LogTransport`s.
 - Detox for device-level E2E on top of the component-level flow test.
-- Order placement, payments, and consultation join links — out of scope here.
+- Payments, order cancellation and delivery tracking — order history exists, but the lifecycle after placement does not.

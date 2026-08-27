@@ -36,3 +36,20 @@ export const productApi = {
     return parseResponse(productSchema, data, 'products.detail');
   },
 };
+
+/** Order submission. Idempotency-keyed so a replayed queue task cannot
+ *  create a duplicate order. */
+export const orderApi = {
+  async create(input: {
+    readonly orderId: string;
+    readonly idempotencyKey: string;
+  }): Promise<void> {
+    if (env.enableMockServer) {
+      await new Promise(resolve => setTimeout(resolve, 150));
+      return;
+    }
+    await httpClient.post('/orders', input, {
+      headers: {'Idempotency-Key': input.idempotencyKey},
+    });
+  },
+};

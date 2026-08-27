@@ -66,3 +66,22 @@ export interface CartTotals {
   readonly deliveryFee: number;
   readonly total: number;
 }
+
+export type OrderStatus = 'pending-sync' | 'confirmed' | 'failed';
+
+export interface OrderLine {
+  readonly productId: string;
+  readonly name: string;
+  readonly price: number;
+  readonly quantity: number;
+}
+
+export interface Order {
+  readonly id: string;
+  /** Snapshot of what was bought, at the price paid — unlike the wishlist,
+   *  an order must never re-price itself when the catalogue changes. */
+  readonly lines: readonly OrderLine[];
+  readonly totals: CartTotals;
+  readonly placedAt: number;
+  readonly status: OrderStatus;
+}
