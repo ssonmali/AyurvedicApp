@@ -1,8 +1,10 @@
 import React from 'react';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ErrorBoundary} from '@core/errors/ErrorBoundary';
 import {EmptyState} from '@ds/components/EmptyState';
+import {Icon, type IconName} from '@ds/components/Icon';
 import {useTheme} from '@ds/theme/ThemeProvider';
 import {DoctorListScreen} from '@features/consultation';
 import {ProductListScreen} from '@features/shop';
@@ -117,35 +119,80 @@ const SettingsNavigator = () =>
     </SettingsStack.Navigator>,
   );
 
+/**
+ * Filled glyph when the tab is focused, outlined when it is not — the standard
+ * platform cue, and one that does not rely on colour alone.
+ */
+const tabIcon =
+  (name: IconName, activeName: IconName) =>
+  ({focused, color}: {focused: boolean; color: string}) => (
+    <Icon name={focused ? activeName : name} rawColor={color} size={22} />
+  );
+
+const TAB_BAR_VERTICAL_PADDING = 6;
+const TAB_BAR_CONTENT_HEIGHT = 56;
+
 export const RootNavigator = () => {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+
+  // The bar sits on the home indicator on gesture-nav devices, so the safe-area
+  // inset is the floor and the small padding is added on top of it. Setting
+  // paddingBottom explicitly replaces the navigator's own inset handling, hence
+  // the matching height.
+  const bottomPadding = insets.bottom + TAB_BAR_VERTICAL_PADDING;
+
   return (
     <Tabs.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textSecondary,
-        tabBarStyle: {backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border},
+        tabBarStyle: {
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
+          paddingTop: TAB_BAR_VERTICAL_PADDING,
+          paddingBottom: bottomPadding,
+          height: TAB_BAR_CONTENT_HEIGHT + bottomPadding,
+        },
+        tabBarLabelStyle: {fontSize: 11, fontWeight: '600'},
+        tabBarItemStyle: {paddingVertical: 2},
       }}>
       <Tabs.Screen
         name="ConsultTab"
         component={ConsultNavigator}
-        options={{title: 'Consult', tabBarAccessibilityLabel: 'Consultations tab'}}
+        options={{
+          title: 'Consult',
+          tabBarAccessibilityLabel: 'Consultations tab',
+          tabBarIcon: tabIcon('consult', 'consultActive'),
+        }}
       />
       <Tabs.Screen
         name="ShopTab"
         component={ShopNavigator}
-        options={{title: 'Shop', tabBarAccessibilityLabel: 'Shop tab'}}
+        options={{
+          title: 'Shop',
+          tabBarAccessibilityLabel: 'Shop tab',
+          tabBarIcon: tabIcon('shop', 'shopActive'),
+        }}
       />
       <Tabs.Screen
         name="RecordsTab"
         component={RecordsNavigator}
-        options={{title: 'Records', tabBarAccessibilityLabel: 'Health records tab'}}
+        options={{
+          title: 'Records',
+          tabBarAccessibilityLabel: 'Health records tab',
+          tabBarIcon: tabIcon('records', 'recordsActive'),
+        }}
       />
       <Tabs.Screen
         name="SettingsTab"
         component={SettingsNavigator}
-        options={{title: 'Settings', tabBarAccessibilityLabel: 'Settings tab'}}
+        options={{
+          title: 'Settings',
+          tabBarAccessibilityLabel: 'Settings tab',
+          tabBarIcon: tabIcon('settings', 'settingsActive'),
+        }}
       />
     </Tabs.Navigator>
   );

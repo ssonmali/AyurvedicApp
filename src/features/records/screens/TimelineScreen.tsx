@@ -86,6 +86,7 @@ export const TimelineScreen = () => {
           }}>
           <Button
             testID="open-record-filters"
+            icon="filter"
             label={activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
             variant={activeCount > 0 ? 'primary' : 'ghost'}
             onPress={() => setSheetOpen(true)}

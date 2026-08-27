@@ -98,6 +98,7 @@ export const ProductListScreen = () => {
           }}>
           <Button
             testID="open-product-filters"
+            icon="filter"
             label={activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
             variant={activeCount > 0 ? 'primary' : 'ghost'}
             onPress={() => setSheetOpen(true)}
@@ -105,18 +106,21 @@ export const ProductListScreen = () => {
           />
           <Button
             testID="open-cart"
+            icon="cart"
             label={cartCount > 0 ? `Cart (${cartCount})` : 'Cart'}
             variant="ghost"
             onPress={() => navigation.navigate('Cart')}
           />
           <Button
             testID="open-wishlist"
+            icon="heart"
             label="Saved"
             variant="ghost"
             onPress={() => navigation.navigate('Wishlist')}
           />
           <Button
             testID="open-orders"
+            icon="receipt"
             label={pendingOrders > 0 ? `Orders (${pendingOrders})` : 'Orders'}
             variant="ghost"
             onPress={() => navigation.navigate('Orders')}

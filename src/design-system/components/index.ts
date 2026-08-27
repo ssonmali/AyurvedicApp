@@ -6,6 +6,7 @@ export * from './DataList';
 export * from './Divider';
 export * from './EmptyState';
 export * from './FilterSection';
+export * from './Icon';
 export * from './Screen';
 export * from './SearchInput';
 export * from './SegmentedControl';

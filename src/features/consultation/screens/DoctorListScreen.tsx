@@ -77,6 +77,7 @@ export const DoctorListScreen = () => {
           }}>
           <Button
             testID="open-filters"
+            icon="filter"
             label={activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
             variant={activeCount > 0 ? 'primary' : 'ghost'}
             onPress={openSheet}
@@ -84,6 +85,7 @@ export const DoctorListScreen = () => {
           />
           <Button
             testID="open-upcoming"
+            icon="calendar"
             label={upcomingCount > 0 ? `Upcoming (${upcomingCount})` : 'Upcoming'}
             variant="ghost"
             onPress={openUpcoming}
