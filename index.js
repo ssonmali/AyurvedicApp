@@ -1,5 +1,6 @@
-import {AppRegistry} from 'react-native';
-import {name as appName} from './app.json';
+import {registerRootComponent} from 'expo';
 import App from './src/app/App';
 
-AppRegistry.registerComponent(appName, () => App);
+// registerRootComponent calls AppRegistry.registerComponent and also sets up
+// the Expo Go / dev-client environment when the app is loaded there.
+registerRootComponent(App);

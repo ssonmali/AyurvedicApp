@@ -1,4 +1,13 @@
 {
-  "name": "SuperAyurvedicApp",
-  "displayName": "Ayurvedic"
+  "expo": {
+    "name": "Amrutam",
+    "slug": "amrutam-ayurvedic-app",
+    "scheme": "amrutam",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {"package": "com.amrutam.ayurvedicapp"},
+    "ios": {"bundleIdentifier": "com.amrutam.ayurvedicapp", "supportsTablet": true}
+  }
 }

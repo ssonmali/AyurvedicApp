@@ -1,5 +1,5 @@
 module.exports = {
-  preset: 'react-native',
+  preset: 'jest-expo',
   // React Query and NetInfo keep listeners alive past the last assertion, which
   // stalls Jest's teardown rather than failing anything. Force the exit.
   forceExit: true,
@@ -13,7 +13,7 @@ module.exports = {
     '^@test/(.*)$': '<rootDir>/src/test/$1',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(?:@react-native|react-native|@react-navigation|@shopify/flash-list)/)',
+    'node_modules/(?!(?:jest-)?react-native|@react-native|@react-navigation|@shopify/flash-list|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-clone-referenced-element|@sentry/.*)',
   ],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/mocks/**', '!src/**/index.ts'],
 };

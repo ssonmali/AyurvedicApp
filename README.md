@@ -8,20 +8,36 @@ A React Native + TypeScript super app with three independent modules — **Consu
 
 ## Getting started
 
+### Run it on your phone (fastest path)
+
+No Android SDK, no Xcode, no cable — install **Expo Go** from the Play Store / App Store, then:
+
 ```bash
 npm install
 cp .env.example .env
+npx expo start
+```
 
-npm start           # Metro
-npm run android     # or: npm run ios
+Scan the QR code in the terminal with Expo Go (Android) or the Camera app (iOS). The phone and this machine must be on the same Wi-Fi. Every native module the app uses — FlashList, Screens, Safe Area Context, AsyncStorage, NetInfo — ships inside Expo Go, so nothing is compiled locally.
 
+### Build the native app
+
+```bash
+npx expo run:android    # requires JDK 17 + Android SDK
+npx expo run:ios        # requires Xcode
+```
+
+These generate `android/` and `ios/` on first run.
+
+### Checks
+
+```bash
 npm run typecheck
 npm run lint
 npm test
 ```
 
-> **Native projects are not committed.** `android/` and `ios/` are generated, machine-specific, and add thousands of lines of noise to review. Generate them once with
-> `npx @react-native-community/cli init AmrutamAyurvedicApp --version 0.76.5` in a scratch directory and copy the two folders in, or run the app through Expo prebuild. Everything in `src/` is unaffected.
+> **Native projects are not committed.** `android/` and `ios/` are generated and machine-specific; `expo run:*` recreates them on demand. Everything in `src/` is unaffected.
 
 The mock server is on by default (`ENABLE_MOCK_SERVER=true`), so the app runs with no backend. It generates the full dataset deterministically and injects latency, 5xx responses, timeouts and empty payloads — see [Reliability](#reliability).
 
@@ -199,6 +215,7 @@ Tests target business logic, hooks and pure utilities — the code where a regre
 
 ## Trade-offs made
 
+- **Expo over bare React Native.** The app runs on a physical device through Expo Go with no local Android/iOS toolchain, which makes it reviewable in about two minutes instead of an hour of SDK downloads. It remains a plain React Native app — no Expo-only APIs are used, and `expo run:android` produces a standard native project — so the escape hatch stays open.
 - **AsyncStorage over MMKV.** MMKV is substantially faster, but AsyncStorage keeps the boilerplate installable without a native rebuild. Everything goes through the `KeyValueStore` port, so the swap is a one-file change.
 - **A mock server instead of a real backend.** Lets failure modes be injected deterministically. The cost is that `env.enableMockServer` branches sit inside each feature's `api/` module — contained to one file per feature, and removable in one pass.
 - **Client-side filtering in the mock.** Filtering 20k rows in JS is fine at this scale (single-digit ms with a precomputed search index) and keeps the mock honest about pagination. A real backend would filter server-side; the API shape already assumes it does.
