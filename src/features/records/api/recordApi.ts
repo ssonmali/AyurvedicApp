@@ -27,4 +27,12 @@ export const recordApi = {
     });
     return parseResponse(recordPageSchema, data, 'records.list');
   },
+
+  async detail(id: string): Promise<HealthRecord> {
+    if (env.enableMockServer) {
+      return mockRecordApi.detail(id);
+    }
+    const data = await httpClient.get<unknown>(`/health-records/${id}`);
+    return parseResponse(healthRecordSchema, data, 'records.detail');
+  },
 };

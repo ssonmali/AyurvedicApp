@@ -236,4 +236,14 @@ export const mockRecordApi = {
 
     return paginate(result, cursor);
   },
+
+  async detail(id: string): Promise<HealthRecord> {
+    await delay();
+    maybeFail('records.detail');
+    const record = getRecords().find(r => r.id === id);
+    if (!record) {
+      throw new AppError({kind: 'client', message: 'Record not found', status: 404});
+    }
+    return record;
+  },
 };

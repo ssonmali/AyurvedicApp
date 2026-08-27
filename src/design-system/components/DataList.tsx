@@ -21,6 +21,8 @@ export interface DataListProps<T> {
   readonly onEndReached?: () => void;
   readonly ListHeaderComponent?: React.ReactElement | null;
   readonly ListFooterComponent?: React.ReactElement | null;
+  /** Indices of rows that should pin while scrolling (timeline group headers). */
+  readonly stickyHeaderIndices?: readonly number[];
   readonly emptyTitle?: string;
   readonly emptyDescription?: string;
   readonly testID?: string;
@@ -42,6 +44,7 @@ export function DataList<T>({
   onEndReached,
   ListHeaderComponent,
   ListFooterComponent,
+  stickyHeaderIndices,
   emptyTitle = 'Nothing here yet',
   emptyDescription,
   testID,
@@ -71,6 +74,7 @@ export function DataList<T>({
       onEndReached={onEndReached}
       onEndReachedThreshold={0.6}
       ListHeaderComponent={ListHeaderComponent}
+      stickyHeaderIndices={stickyHeaderIndices as number[] | undefined}
       ListFooterComponent={ListFooterComponent}
       ListEmptyComponent={
         <EmptyState title={emptyTitle} description={emptyDescription} />
