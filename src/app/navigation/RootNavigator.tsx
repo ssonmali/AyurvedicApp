@@ -4,25 +4,39 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {ErrorBoundary} from '@core/errors/ErrorBoundary';
 import {EmptyState} from '@ds/components/EmptyState';
 import {useTheme} from '@ds/theme/ThemeProvider';
-import {
-  DoctorDetailScreen,
-  DoctorListScreen,
-  UpcomingConsultationsScreen,
-} from '@features/consultation';
-import {
-  CartScreen,
-  CheckoutSummaryScreen,
-  ProductDetailScreen,
-  ProductListScreen,
-  WishlistScreen,
-} from '@features/shop';
-import {RecordDetailScreen, TimelineScreen} from '@features/records';
+import {DoctorListScreen} from '@features/consultation';
+import {ProductListScreen} from '@features/shop';
+import {TimelineScreen} from '@features/records';
+import {lazyScreen} from './lazyScreen';
 import type {
   ConsultationStackParamList,
   RecordsStackParamList,
   RootTabParamList,
   ShopStackParamList,
 } from './types';
+
+/**
+ * List screens are the entry point of each tab and load eagerly. Everything
+ * behind a tap is deferred — see `lazyScreen` for why that helps even though
+ * Metro ships a single bundle.
+ */
+const DoctorDetailScreen = lazyScreen(
+  () => import('@features/consultation/screens/DoctorDetailScreen.lazy'),
+);
+const UpcomingConsultationsScreen = lazyScreen(
+  () => import('@features/consultation/screens/UpcomingConsultationsScreen.lazy'),
+);
+const ProductDetailScreen = lazyScreen(
+  () => import('@features/shop/screens/ProductDetailScreen.lazy'),
+);
+const CartScreen = lazyScreen(() => import('@features/shop/screens/CartScreen.lazy'));
+const CheckoutSummaryScreen = lazyScreen(
+  () => import('@features/shop/screens/CheckoutSummaryScreen.lazy'),
+);
+const WishlistScreen = lazyScreen(() => import('@features/shop/screens/WishlistScreen.lazy'));
+const RecordDetailScreen = lazyScreen(
+  () => import('@features/records/screens/RecordDetailScreen.lazy'),
+);
 
 const ConsultStack = createNativeStackNavigator<ConsultationStackParamList>();
 const ShopStack = createNativeStackNavigator<ShopStackParamList>();
@@ -49,7 +63,7 @@ const withBoundary = (children: React.ReactNode) => (
 
 const ConsultNavigator = () =>
   withBoundary(
-    <ConsultStack.Navigator screenOptions={{headerShown: true}}>
+    <ConsultStack.Navigator>
       <ConsultStack.Screen
         name="DoctorList"
         component={DoctorListScreen}
@@ -75,7 +89,7 @@ const ShopNavigator = () =>
       <ShopStack.Screen name="ProductDetail" component={ProductDetailScreen} options={{title: 'Product'}} />
       <ShopStack.Screen name="Cart" component={CartScreen} options={{title: 'Cart'}} />
       <ShopStack.Screen name="CheckoutSummary" component={CheckoutSummaryScreen} options={{title: 'Checkout'}} />
-      <ShopStack.Screen name="Wishlist" component={WishlistScreen} options={{title: 'Wishlist'}} />
+      <ShopStack.Screen name="Wishlist" component={WishlistScreen} options={{title: 'Saved'}} />
     </ShopStack.Navigator>,
   );
 

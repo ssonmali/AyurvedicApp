@@ -2,7 +2,19 @@
 
 A React Native 0.81 + TypeScript super app with three independent modules — **Consultations**, **Shop**, and **Health Records** — built around large datasets (5k doctors, 20k products, 10k health records), offline-first behaviour, and a shared design system.
 
-> **Status: architectural boilerplate.** The infrastructure (API layer, offline sync, design system, navigation, error handling, mocks, tests) is complete and exercised. Feature screens are implemented for the three list/timeline surfaces; detail, cart, checkout and wishlist screens are stubbed and marked as such in code.
+All three modules are feature-complete: listing, search, multi-filter, sorting, detail, and the write flows (booking, cart, checkout, wishlist) are implemented and working against a chaos-injecting mock server.
+
+### What each module does
+
+| Module | Implemented |
+|---|---|
+| **Consultations** | Doctor listing · search · filters (speciality, mode, rating, fee) · sort · doctor detail · seven-day slot picker · booking · upcoming list · cancel. Rejects expired slots, exact double bookings, and overlaps across different doctors. |
+| **Shop** | Product listing · infinite scroll · search · multi-filter (category, brand, concern, price, stock, rating) · four sort orders · product detail · cart with quantity steppers · wishlist · checkout summary. Cart and wishlist persist locally. |
+| **Health Records** | Timeline · search · filters (type, tag, period) · tappable tags · month/year grouping with sticky headers · attachment thumbnails with a lightbox · record detail. |
+
+### Bonus items implemented
+
+Feature flags · deep linking · secure local storage (port) · background sync (queue drains on reconnect) — four of the three required.
 
 ---
 
@@ -135,6 +147,8 @@ The datasets are the design constraint: 5,000 doctors, 20,000 products, 10,000 r
 
 **Selectors.** Zustand selectors return primitives (`selectCartItemCount`) so a badge re-renders on count change only, not on any cart mutation. The wishlist is a `Set` for O(1) membership across 20k rows.
 
+**Lazy loading.** Each tab's list screen loads eagerly; everything behind a tap — doctor detail, product detail, cart, checkout, wishlist, record detail — is wrapped in `lazyScreen` (`React.lazy` + `Suspense` with a skeleton fallback). Metro ships one bundle, so this is not code splitting, but it does keep those screens' module graphs out of the work done before the first frame.
+
 **Animation.** Skeleton pulses run on the native driver, costing nothing on the JS thread while lists are loading.
 
 ---
@@ -204,6 +218,10 @@ npm test
 | `cartStore.test.ts` | Line merging, quantity clamping, removal, total/delivery-fee derivation |
 | `syncQueue.test.ts` | FIFO ordering, retryable head-of-queue behaviour, poison-message drop, idempotency keys |
 | `timeline.test.ts` | Month/year grouping, header counts, ordering, empty input |
+| `useDoctorFilters.test.ts` | Toggling, active-count semantics, reset keeping the query, action identity stability |
+| `useProductFilters.test.ts` | Multi-dimension counting, price-band clearing, full reset |
+| `useCart.test.ts` | Derived totals, quantity changes, free-delivery threshold crossing, memo stability |
+| `useRecordFilters.test.ts` | Type/tag/period counting, grouping treated as a view preference |
 | `utils.test.ts` | Backoff growth and cap, interval overlap, date helpers, timeout |
 | `booking.e2e.test.tsx` | End-to-end: load list → search → tap result → navigate to detail |
 
@@ -221,17 +239,21 @@ Tests target business logic, hooks and pure utilities — the code where a regre
 - **Client-side filtering in the mock.** Filtering 20k rows in JS is fine at this scale (single-digit ms with a precomputed search index) and keeps the mock honest about pagination. A real backend would filter server-side; the API shape already assumes it does.
 - **Conflict detection on the client.** Necessary for offline booking, but the server remains authoritative — hence idempotency keys and the `confirmed`/`failed` reconciliation states.
 - **Zod at every boundary.** Costs bundle size and a validation pass per response; buys the guarantee that malformed data never reaches a component.
-- **Stub screens.** Detail, cart, checkout and wishlist screens are placeholders. The architecture around them — stores, hooks, API modules, types — is complete and tested, which is where the design risk actually lives.
+- **Filter state as a reducer, not `useState` per field.** Slightly more code, but each user action produces exactly one new filter object — and that object is a React Query cache key, so extra identities would mean extra cache entries and extra fetches.
+- **PDF thumbnails are generated placeholders.** Rasterising a PDF's first page needs a native module and a real file; the thumbnail only has to identify the file, and the lightbox says what it is. A production build would swap in `react-native-pdf`.
+- **Wishlist stores ids, not product snapshots.** Rows rehydrate through the same detail queries the product page uses, so a saved product's price and stock are never frozen at the moment of saving. The cost is N queries for N saved items, served from cache after first view.
+- **Checkout does not post an order.** There is no order endpoint in scope; the button clears the cart and confirms. The offline-disabled state and the summary derivation are real.
 
 ---
 
 ## Future improvements
 
-- Complete the stubbed screens: doctor detail with slot picker, product detail, cart, checkout summary, wishlist, record detail with attachment previews.
-- Move filtering and sorting behind a real backend; keep the client-side path as the offline fallback.
-- Swap AsyncStorage for MMKV and move the query cache to SQLite for datasets beyond one page of history.
-- Background sync via `react-native-background-fetch` so the queue drains without the app in the foreground.
-- Localization (Hindi + English) — the string surface is already centralised in components.
+- Replace the mock server with a real backend; move filtering and sorting server-side and keep the client-side path as the offline fallback.
+- Swap AsyncStorage for MMKV and move the query cache to SQLite once history outgrows a page.
+- Real PDF thumbnails via `react-native-pdf`, and image caching for attachments.
+- Background sync through `react-native-background-fetch` so the queue drains without the app in the foreground.
+- Localization (Hindi + English) — string surface is already centralised in components.
 - Biometric unlock in front of Health Records, backed by the existing `SecureStore` port.
 - Performance monitoring and crash reporting attached as `LogTransport`s.
-- Detox for true device-level E2E on top of the component-level flow test.
+- Detox for device-level E2E on top of the component-level flow test.
+- Order placement, payments, and consultation join links — out of scope here.
