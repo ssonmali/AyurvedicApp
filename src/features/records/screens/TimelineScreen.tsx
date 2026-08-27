@@ -8,7 +8,7 @@ import {TimelineRowView} from '../components/TimelineRowView';
 import {useTimeline} from '../hooks/useTimeline';
 import {DEFAULT_RECORD_FILTERS, type TimelineRow} from '../types';
 
-const ESTIMATED_ROW_HEIGHT = 120;
+const SKELETON_ROW_HEIGHT = 120;
 
 export const TimelineScreen = () => {
   const theme = useTheme();
@@ -50,7 +50,7 @@ export const TimelineScreen = () => {
         data={rows}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
-        estimatedItemSize={ESTIMATED_ROW_HEIGHT}
+        skeletonItemHeight={SKELETON_ROW_HEIGHT}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
         onRefresh={refresh}

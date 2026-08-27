@@ -12,8 +12,5 @@ module.exports = {
     '^@mocks/(.*)$': '<rootDir>/src/mocks/$1',
     '^@test/(.*)$': '<rootDir>/src/test/$1',
   },
-  transformIgnorePatterns: [
-    'node_modules/(?!(?:jest-)?react-native|@react-native|@react-navigation|@shopify/flash-list|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-clone-referenced-element|@sentry/.*)',
-  ],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/mocks/**', '!src/**/index.ts'],
 };

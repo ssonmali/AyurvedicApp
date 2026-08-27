@@ -11,7 +11,7 @@ import {DoctorCard} from '../components/DoctorCard';
 import {useDoctors} from '../hooks/useDoctors';
 import {DEFAULT_DOCTOR_FILTERS, type Doctor} from '../types';
 
-const ESTIMATED_ROW_HEIGHT = 132;
+const SKELETON_ROW_HEIGHT = 132;
 
 export const DoctorListScreen = () => {
   const theme = useTheme();
@@ -54,7 +54,7 @@ export const DoctorListScreen = () => {
         data={doctors}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
-        estimatedItemSize={ESTIMATED_ROW_HEIGHT}
+        skeletonItemHeight={SKELETON_ROW_HEIGHT}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
         onRefresh={refresh}

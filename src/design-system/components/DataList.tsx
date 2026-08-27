@@ -9,8 +9,12 @@ export interface DataListProps<T> {
   readonly data: readonly T[];
   readonly renderItem: ListRenderItem<T>;
   readonly keyExtractor: (item: T, index: number) => string;
-  /** Required by FlashList to size its recycling pool — measure, don't guess. */
-  readonly estimatedItemSize: number;
+  /**
+   * Row height used to size the loading skeletons. FlashList v2 measures real
+   * rows itself, so this is presentational only — it no longer feeds the
+   * recycling pool.
+   */
+  readonly skeletonItemHeight: number;
   readonly isLoading?: boolean;
   readonly isRefreshing?: boolean;
   readonly onRefresh?: () => void;
@@ -31,7 +35,7 @@ export function DataList<T>({
   data,
   renderItem,
   keyExtractor,
-  estimatedItemSize,
+  skeletonItemHeight,
   isLoading = false,
   isRefreshing = false,
   onRefresh,
@@ -50,7 +54,7 @@ export function DataList<T>({
         {Array.from({length: 8}, (_, index) => (
           <Skeleton
             key={index}
-            height={estimatedItemSize - theme.spacing.md}
+            height={skeletonItemHeight - theme.spacing.md}
             style={{marginBottom: theme.spacing.md}}
           />
         ))}
@@ -64,7 +68,6 @@ export function DataList<T>({
       data={data as T[]}
       renderItem={renderItem}
       keyExtractor={keyExtractor}
-      estimatedItemSize={estimatedItemSize}
       onEndReached={onEndReached}
       onEndReachedThreshold={0.6}
       ListHeaderComponent={ListHeaderComponent}

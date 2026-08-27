@@ -1,6 +1,6 @@
 # Amrutam — Ayurvedic Super App
 
-A React Native + TypeScript super app with three independent modules — **Consultations**, **Shop**, and **Health Records** — built around large datasets (5k doctors, 20k products, 10k health records), offline-first behaviour, and a shared design system.
+A React Native 0.81 + TypeScript super app with three independent modules — **Consultations**, **Shop**, and **Health Records** — built around large datasets (5k doctors, 20k products, 10k health records), offline-first behaviour, and a shared design system.
 
 > **Status: architectural boilerplate.** The infrastructure (API layer, offline sync, design system, navigation, error handling, mocks, tests) is complete and exercised. Feature screens are implemented for the three list/timeline surfaces; detail, cart, checkout and wishlist screens are stubbed and marked as such in code.
 
@@ -215,7 +215,7 @@ Tests target business logic, hooks and pure utilities — the code where a regre
 
 ## Trade-offs made
 
-- **Expo over bare React Native.** The app runs on a physical device through Expo Go with no local Android/iOS toolchain, which makes it reviewable in about two minutes instead of an hour of SDK downloads. It remains a plain React Native app — no Expo-only APIs are used, and `expo run:android` produces a standard native project — so the escape hatch stays open.
+- **Expo SDK 54 over bare React Native.** The app runs on a physical device through Expo Go with no local Android/iOS toolchain, which makes it reviewable in about two minutes instead of an hour of SDK downloads. It remains a plain React Native app — no Expo-only APIs are used, and `expo run:android` produces a standard native project — so the escape hatch stays open.
 - **AsyncStorage over MMKV.** MMKV is substantially faster, but AsyncStorage keeps the boilerplate installable without a native rebuild. Everything goes through the `KeyValueStore` port, so the swap is a one-file change.
 - **A mock server instead of a real backend.** Lets failure modes be injected deterministically. The cost is that `env.enableMockServer` branches sit inside each feature's `api/` module — contained to one file per feature, and removable in one pass.
 - **Client-side filtering in the mock.** Filtering 20k rows in JS is fine at this scale (single-digit ms with a precomputed search index) and keeps the mock honest about pagination. A real backend would filter server-side; the API shape already assumes it does.

@@ -13,7 +13,7 @@ import {useProducts} from '../hooks/useProducts';
 import {useCartStore} from '../store/cartStore';
 import {DEFAULT_PRODUCT_FILTERS, type Product} from '../types';
 
-const ESTIMATED_ROW_HEIGHT = 148;
+const SKELETON_ROW_HEIGHT = 148;
 
 export const ProductListScreen = () => {
   const theme = useTheme();
@@ -69,7 +69,7 @@ export const ProductListScreen = () => {
         data={products}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
-        estimatedItemSize={ESTIMATED_ROW_HEIGHT}
+        skeletonItemHeight={SKELETON_ROW_HEIGHT}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
         onRefresh={refresh}
