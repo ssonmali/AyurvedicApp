@@ -3,33 +3,46 @@ import {View} from 'react-native';
 import type {ListRenderItem} from '@shopify/flash-list';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {DataList, Screen, SearchInput} from '@ds/components';
+import {useShallow} from 'zustand/react/shallow';
+import {Badge, Button, DataList, Screen, SearchInput, Text} from '@ds/components';
 import {useToast} from '@ds/components/Toast';
 import {useTheme} from '@ds/theme/ThemeProvider';
 import {useDebouncedValue} from '@core/utils/useDebouncedValue';
+import {useConnectivity} from '@core/offline/connectivity';
 import type {ShopStackParamList} from '@app/navigation/types';
 import {ProductCard} from '../components/ProductCard';
+import {ProductFilterSheet} from '../components/ProductFilterSheet';
+import {useProductFilters} from '../hooks/useProductFilters';
 import {useProducts} from '../hooks/useProducts';
-import {useCartStore} from '../store/cartStore';
-import {DEFAULT_PRODUCT_FILTERS, type Product} from '../types';
+import {selectCartItemCount, useCartStore} from '../store/cartStore';
+import {useWishlistStore} from '../store/wishlistStore';
+import type {Product} from '../types';
 
-const SKELETON_ROW_HEIGHT = 148;
+const SKELETON_ROW_HEIGHT = 168;
 
 export const ProductListScreen = () => {
   const theme = useTheme();
   const toast = useToast();
   const navigation = useNavigation<NativeStackNavigationProp<ShopStackParamList>>();
-  const addToCart = useCartStore(state => state.add);
+  const {isConnected} = useConnectivity();
 
-  const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 250);
+  const {filters, actions, activeCount} = useProductFilters();
+  const [sheetOpen, setSheetOpen] = useState(false);
 
-  const filters = useMemo(
-    () => ({...DEFAULT_PRODUCT_FILTERS, query: debouncedQuery}),
-    [debouncedQuery],
+  const debouncedQuery = useDebouncedValue(filters.query, 250);
+  const effectiveFilters = useMemo(
+    () => ({...filters, query: debouncedQuery}),
+    [filters, debouncedQuery],
   );
 
-  const {products, isLoading, isRefreshing, refresh, loadMore} = useProducts(filters);
+  const {products, total, isLoading, isRefreshing, refresh, loadMore} =
+    useProducts(effectiveFilters);
+
+  const addToCart = useCartStore(state => state.add);
+  const cartCount = useCartStore(selectCartItemCount);
+  const toggleWishlist = useWishlistStore(state => state.toggle);
+  // A Set snapshot compared shallowly: rows re-render on wishlist change only.
+  const wishlistIds = useWishlistStore(useShallow(state => state.ids));
 
   const openProduct = useCallback(
     (productId: string) => navigation.navigate('ProductDetail', {productId}),
@@ -39,16 +52,26 @@ export const ProductListScreen = () => {
   const handleAddToCart = useCallback(
     (product: Product) => {
       addToCart(product);
-      toast.show({tone: 'success', message: `${product.name} added to cart`});
+      toast.show({
+        tone: 'success',
+        message: `${product.name} added to cart`,
+        action: {label: 'View cart', onPress: () => navigation.navigate('Cart')},
+      });
     },
-    [addToCart, toast],
+    [addToCart, navigation, toast],
   );
 
   const renderItem = useCallback<ListRenderItem<Product>>(
     ({item}) => (
-      <ProductCard product={item} onPress={openProduct} onAddToCart={handleAddToCart} />
+      <ProductCard
+        product={item}
+        onPress={openProduct}
+        onAddToCart={handleAddToCart}
+        isWishlisted={wishlistIds.has(item.id)}
+        onToggleWishlist={toggleWishlist}
+      />
     ),
-    [openProduct, handleAddToCart],
+    [openProduct, handleAddToCart, wishlistIds, toggleWishlist],
   );
 
   const keyExtractor = useCallback((item: Product) => item.id, []);
@@ -58,12 +81,54 @@ export const ProductListScreen = () => {
       <View style={{paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.md}}>
         <SearchInput
           testID="product-search"
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search products"
+          value={filters.query}
+          onChangeText={actions.setQuery}
+          placeholder="Search products, brands or concerns"
           accessibilityLabel="Search products"
         />
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.sm,
+            marginTop: theme.spacing.md,
+          }}>
+          <Button
+            testID="open-product-filters"
+            label={activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
+            variant={activeCount > 0 ? 'primary' : 'ghost'}
+            onPress={() => setSheetOpen(true)}
+            accessibilityHint="Opens category, brand, concern, price and availability filters"
+          />
+          <Button
+            testID="open-cart"
+            label={cartCount > 0 ? `Cart (${cartCount})` : 'Cart'}
+            variant="ghost"
+            onPress={() => navigation.navigate('Cart')}
+          />
+          <Button
+            testID="open-wishlist"
+            label="Saved"
+            variant="ghost"
+            onPress={() => navigation.navigate('Wishlist')}
+          />
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.sm,
+            marginTop: theme.spacing.md,
+          }}>
+          <Text variant="caption" color="textSecondary">
+            {isLoading ? 'Searching…' : `${total.toLocaleString('en-IN')} products`}
+          </Text>
+          {!isConnected ? <Badge label="Offline · cached" tone="warning" /> : null}
+        </View>
       </View>
+
       <DataList
         testID="product-list"
         data={products}
@@ -76,6 +141,14 @@ export const ProductListScreen = () => {
         onEndReached={loadMore}
         emptyTitle="No products found"
         emptyDescription="Try a different search or clear your filters."
+      />
+
+      <ProductFilterSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        filters={filters}
+        actions={actions}
+        resultCount={total}
       />
     </Screen>
   );
