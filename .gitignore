@@ -1,0 +1,32 @@
+node_modules/
+.yarn/
+npm-debug.log
+yarn-error.log
+
+# Native
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+ios/Pods/
+ios/build/
+*.keystore
+!debug.keystore
+
+# Metro / Watchman
+.metro-health-check*
+.watchmanconfig.local
+
+# Testing / coverage
+coverage/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+*.iml
+.idea/
+.vscode/

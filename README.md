@@ -1,0 +1,220 @@
+# Amrutam — Ayurvedic Super App
+
+A React Native + TypeScript super app with three independent modules — **Consultations**, **Shop**, and **Health Records** — built around large datasets (5k doctors, 20k products, 10k health records), offline-first behaviour, and a shared design system.
+
+> **Status: architectural boilerplate.** The infrastructure (API layer, offline sync, design system, navigation, error handling, mocks, tests) is complete and exercised. Feature screens are implemented for the three list/timeline surfaces; detail, cart, checkout and wishlist screens are stubbed and marked as such in code.
+
+---
+
+## Getting started
+
+```bash
+npm install
+cp .env.example .env
+
+npm start           # Metro
+npm run android     # or: npm run ios
+
+npm run typecheck
+npm run lint
+npm test
+```
+
+> **Native projects are not committed.** `android/` and `ios/` are generated, machine-specific, and add thousands of lines of noise to review. Generate them once with
+> `npx @react-native-community/cli init AmrutamAyurvedicApp --version 0.76.5` in a scratch directory and copy the two folders in, or run the app through Expo prebuild. Everything in `src/` is unaffected.
+
+The mock server is on by default (`ENABLE_MOCK_SERVER=true`), so the app runs with no backend. It generates the full dataset deterministically and injects latency, 5xx responses, timeouts and empty payloads — see [Reliability](#reliability).
+
+---
+
+## Folder structure
+
+```
+src/
+├── app/                    Composition root — nothing here is imported by features
+│   ├── App.tsx             Entry component
+│   ├── bootstrap.ts        Start-up order: hydrate stores → register sync handlers → start sync
+│   ├── navigation/         Navigators, typed param lists, deep-link config
+│   └── providers/          Provider tree (theme, query, toast, error boundary)
+│
+├── core/                   Framework-level, feature-agnostic infrastructure
+│   ├── api/                httpClient, React Query setup, response schema validation
+│   ├── config/             Typed env access, feature flags
+│   ├── errors/             AppError taxonomy, ErrorBoundary
+│   ├── logging/            Scoped logger with pluggable transports
+│   ├── offline/            Connectivity, persisted sync queue, sync manager
+│   ├── storage/            Key-value port + secure-storage port
+│   └── utils/              Pure helpers (dates, backoff, ids, debounce)
+│
+├── design-system/          The shared visual vocabulary
+│   ├── theme/              Tokens → semantic themes → ThemeProvider
+│   └── components/         Text, Button, Card, Chip, DataList, Toast, …
+│
+├── features/               One folder per module, each self-contained
+│   ├── consultation/       api · components · hooks · screens · store · types
+│   ├── shop/
+│   └── records/
+│
+└── mocks/                  Deterministic generators + a chaos-injecting mock server
+```
+
+### The dependency rule
+
+Imports flow in one direction only:
+
+```
+app  →  features  →  design-system  →  core
+```
+
+- `core/` imports nothing from `features/` or `design-system/`.
+- A feature never imports another feature. Cross-module needs go through `core/` or are lifted into `app/`.
+- Screens import their feature's `api/` module, never `httpClient` directly.
+
+That rule is what keeps a module genuinely independent — Shop can be deleted without touching Consultations. Path aliases (`@core/*`, `@ds/*`, `@features/*`) make violations visible in review.
+
+---
+
+## Architectural decisions
+
+### Feature-first, not layer-first
+
+Grouping by feature rather than by `components/ screens/ hooks/` at the top level means a change to booking touches one directory. A new engineer looks for booking logic in `features/consultation/`, not across five sibling folders.
+
+### Two kinds of state, two tools
+
+| | Tool | Why |
+|---|---|---|
+| **Server state** — doctors, products, records | TanStack Query | Caching, deduplication, background revalidation and pagination are exactly its job. Persisted to AsyncStorage for offline reads. |
+| **Client state** — cart, wishlist, bookings | Zustand | Owned by the device, must survive a cold start with no network, and is mutated synchronously from taps. |
+
+Redux was considered and rejected: the boilerplate cost buys nothing here, and the server-state half of the problem is solved better by a query cache than by reducers. Context alone was rejected for the cart — every `+`/`−` tap would re-render every consumer.
+
+**Derived state is never stored.** Cart totals, upcoming bookings, and timeline groupings are all computed by pure selectors (`computeCartTotals`, `selectUpcomingBookings`, `buildTimelineRows`). Storing them would create a second source of truth that can drift.
+
+### One API boundary
+
+`core/api/httpClient.ts` is the only place the app calls `fetch`. It owns timeouts, retry with jittered exponential backoff, the 401-refresh handshake, and error normalisation. Every response is validated against a Zod schema at the boundary (`core/api/schema.ts`), so a reshaped or partial payload becomes a typed `parse` error instead of an undefined-property crash three screens deep.
+
+`parseList` is deliberately lenient: it drops individual rows that fail validation and keeps the rest, so one malformed record does not empty a screen.
+
+### One error taxonomy
+
+Everything the app catches becomes an `AppError` with a `kind` (`network`, `timeout`, `server`, `unauthorized`, `conflict`, `parse`, …). Screens branch on `kind`; they never sniff status codes or match on error strings. Each kind carries a `userMessage` so toasts stay consistent and never leak internals.
+
+Error boundaries are placed **per feature root**, not only at the app root — a crash in Shop leaves Consultations and Records usable.
+
+---
+
+## Performance
+
+The datasets are the design constraint: 5,000 doctors, 20,000 products, 10,000 records.
+
+**Virtualization.** One list primitive (`design-system/components/DataList.tsx`) wraps FlashList with tuned recycling, an explicit `estimatedItemSize`, and `removeClippedSubviews`. Centralising it means the config is tuned once and all three modules inherit it. Health Records flattens headers and records into a *single* array with sticky header indices rather than using `SectionList`, which re-renders every section when data changes.
+
+**Pagination.** All three lists use `useInfiniteQuery` with cursor pagination at 30 rows per page. The full dataset is never in a React tree.
+
+**Memoization that actually holds.** Row components are wrapped in `memo` with explicit comparators over the fields that affect render. Every `renderItem`, `keyExtractor` and row callback is `useCallback`'d, and callbacks take primitive arguments (`onPress(doctorId)`, not `onPress(doctor)`) so identity stays stable across parent renders. Page flattening happens once per data change via `useMemo`, not per row.
+
+**Search.** Debounced at the *value* level (`useDebouncedValue`), not the handler — typing stays at 60fps while a burst of keystrokes collapses into one cache entry and one request. Each entity carries a precomputed lowercase `searchIndex` field, so filtering is a single `String.includes` per row with no per-keystroke allocation.
+
+**Selectors.** Zustand selectors return primitives (`selectCartItemCount`) so a badge re-renders on count change only, not on any cart mutation. The wishlist is a `Set` for O(1) membership across 20k rows.
+
+**Animation.** Skeleton pulses run on the native driver, costing nothing on the JS thread while lists are loading.
+
+---
+
+## Offline strategy
+
+The app is usable end-to-end with no connection.
+
+**Reads** — the React Query cache is persisted to AsyncStorage (`app/providers/QueryProvider.tsx`) with a 24-hour max age and `networkMode: 'offlineFirst'`. On cold start the last successful pages rehydrate immediately and revalidate in the background once a connection returns.
+
+**Writes** — cart, wishlist and bookings are Zustand stores persisted locally. Writes are synchronous in memory (no input lag) with fire-and-forget persistence.
+
+**Mutations that need the server** go into a persisted FIFO queue (`core/offline/syncQueue.ts`):
+
+- Each task carries a server-side **idempotency key**, so a replayed booking cannot double-book.
+- Drain is strictly FIFO. A retryable failure (`network`, `timeout`, `server`) stays at the head with an incremented attempt count and is retried on the next drain — ordering is preserved.
+- A permanent failure, or one past `MAX_ATTEMPTS`, is dropped so a poison message cannot block the queue forever.
+- `core/offline/syncManager.ts` owns the *when*: drain on app start and on every offline→online transition. Feature code only enqueues; it never decides timing.
+
+A booking made offline is created locally with status `pending-sync`, the user is told so explicitly, and it flips to `confirmed` when the queue drains.
+
+---
+
+## Reliability
+
+The mock server (`src/mocks/mockServer.ts`) injects, on every request, the failure modes the brief lists:
+
+| Failure | How it is handled |
+|---|---|
+| Slow network | Per-request timeout (`API_TIMEOUT_MS`), skeleton states |
+| API timeout | `AbortController` → typed `timeout` error → retry with backoff |
+| Random failures | 5xx classified as retryable; jittered exponential backoff, capped |
+| Empty responses | Empty body is a typed `parse` error, not silent `undefined` |
+| Partial responses | Zod validation at the boundary; `parseList` keeps the valid rows |
+| Invalid JSON | Caught in `parseBody`, surfaced as a `parse` error with a body preview |
+| Session expiration | `onUnauthorized` interceptor refreshes once and replays the request |
+
+The chaos knobs (`latencyMs`, `failureRate`, `timeoutRate`, `emptyResponseRate`, `enabled`) are exported and tunable — tests disable them for determinism.
+
+Booking-specific conflicts are enforced client-side before anything is queued: expired slots, exact double bookings, and *overlapping* bookings across different doctors. Back-to-back slots that merely touch at the boundary are allowed (half-open interval comparison). All six rules are unit tested.
+
+---
+
+## Production engineering
+
+- **Environment config** — `core/config/env.ts` is the only reader of `process.env`; everything else takes a typed `AppEnv`.
+- **Feature flags** — local defaults with a runtime override hook, so a kill switch never needs a new build.
+- **Logging** — scoped, level-filtered logger with pluggable transports; a crash-reporting sink attaches via `addLogTransport` without coupling the app to a vendor.
+- **Error boundaries** — root plus one per feature tab.
+- **Toasts** — one global provider, an `AppError`-aware `showError`, `accessibilityLiveRegion="polite"`, capped at three visible.
+- **Theming & dark mode** — primitive tokens → semantic theme → provider; the choice persists and defaults to the system scheme. No component hardcodes a colour.
+- **Accessibility** — 48dp minimum touch targets, roles and states on every interactive element, `accessibilityLabel` on list rows, headers marked as headers, `maxFontSizeMultiplier` bounded so Dynamic Type does not break layouts, skeletons hidden from screen readers.
+- **Deep linking** — `amrutam://doctor/:id` and `https://amrutam.app/product/:id`, typed against the navigator param lists.
+- **Secure storage** — a `SecureStore` port for tokens, with an in-memory implementation so tests and Metro-only runs work without native modules.
+
+---
+
+## Testing
+
+```bash
+npm test
+```
+
+| Suite | Covers |
+|---|---|
+| `bookingStore.test.ts` | Booking conflict rules — expired, duplicate, overlapping, adjacent, cancel |
+| `cartStore.test.ts` | Line merging, quantity clamping, removal, total/delivery-fee derivation |
+| `syncQueue.test.ts` | FIFO ordering, retryable head-of-queue behaviour, poison-message drop, idempotency keys |
+| `timeline.test.ts` | Month/year grouping, header counts, ordering, empty input |
+| `utils.test.ts` | Backoff growth and cap, interval overlap, date helpers, timeout |
+| `booking.e2e.test.tsx` | End-to-end: load list → search → tap result → navigate to detail |
+
+The E2E test drives real components, the real hooks and the real mock server, with chaos injection disabled so it asserts the flow rather than luck. Navigation is exercised through a mocked `useNavigation` rather than a live native-stack navigator: `react-native-screens` requires Fabric codegen that Jest does not provide, and stubbing it would test the stub. Device-level navigation belongs to Detox — see [Future improvements](#future-improvements).
+
+Tests target business logic, hooks and pure utilities — the code where a regression is a real bug — rather than snapshotting markup.
+
+---
+
+## Trade-offs made
+
+- **AsyncStorage over MMKV.** MMKV is substantially faster, but AsyncStorage keeps the boilerplate installable without a native rebuild. Everything goes through the `KeyValueStore` port, so the swap is a one-file change.
+- **A mock server instead of a real backend.** Lets failure modes be injected deterministically. The cost is that `env.enableMockServer` branches sit inside each feature's `api/` module — contained to one file per feature, and removable in one pass.
+- **Client-side filtering in the mock.** Filtering 20k rows in JS is fine at this scale (single-digit ms with a precomputed search index) and keeps the mock honest about pagination. A real backend would filter server-side; the API shape already assumes it does.
+- **Conflict detection on the client.** Necessary for offline booking, but the server remains authoritative — hence idempotency keys and the `confirmed`/`failed` reconciliation states.
+- **Zod at every boundary.** Costs bundle size and a validation pass per response; buys the guarantee that malformed data never reaches a component.
+- **Stub screens.** Detail, cart, checkout and wishlist screens are placeholders. The architecture around them — stores, hooks, API modules, types — is complete and tested, which is where the design risk actually lives.
+
+---
+
+## Future improvements
+
+- Complete the stubbed screens: doctor detail with slot picker, product detail, cart, checkout summary, wishlist, record detail with attachment previews.
+- Move filtering and sorting behind a real backend; keep the client-side path as the offline fallback.
+- Swap AsyncStorage for MMKV and move the query cache to SQLite for datasets beyond one page of history.
+- Background sync via `react-native-background-fetch` so the queue drains without the app in the foreground.
+- Localization (Hindi + English) — the string surface is already centralised in components.
+- Biometric unlock in front of Health Records, backed by the existing `SecureStore` port.
+- Performance monitoring and crash reporting attached as `LogTransport`s.
+- Detox for true device-level E2E on top of the component-level flow test.
