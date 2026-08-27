@@ -28,6 +28,11 @@ export const linking: LinkingOptions<RootTabParamList> = {
           RecordDetail: 'record/:recordId',
         },
       },
+      SettingsTab: {
+        screens: {
+          Settings: 'settings',
+        },
+      },
     },
   },
 };

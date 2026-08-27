@@ -6,6 +6,7 @@ import {EmptyState} from '@ds/components/EmptyState';
 import {ToastProvider} from '@ds/components/Toast';
 import {ThemeProvider} from '@ds/theme/ThemeProvider';
 import {QueryProvider} from './QueryProvider';
+import {SessionGate} from './SessionGate';
 
 /** Hoisted so the boundary does not get a new fallback identity every render. */
 const renderRootFallback = (error: AppError) => (
@@ -22,7 +23,9 @@ export const AppProviders = ({children}: {children: React.ReactNode}) => (
     <ThemeProvider>
       <ErrorBoundary fallback={renderRootFallback}>
         <QueryProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <SessionGate>{children}</SessionGate>
+          </ToastProvider>
         </QueryProvider>
       </ErrorBoundary>
     </ThemeProvider>

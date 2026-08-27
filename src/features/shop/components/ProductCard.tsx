@@ -1,6 +1,7 @@
 import React, {memo, useCallback} from 'react';
 import {Pressable, View} from 'react-native';
 import {Badge, Button, Card, Text} from '@ds/components';
+import {useFeatureFlag} from '@core/config/useFeatureFlag';
 import {useTheme} from '@ds/theme/ThemeProvider';
 import type {Product} from '../types';
 
@@ -23,6 +24,7 @@ const ProductCardComponent = ({
   quantityInCart = 0,
 }: ProductCardProps) => {
   const theme = useTheme();
+  const wishlistEnabled = useFeatureFlag('shopWishlist');
   const handleAdd = useCallback(() => onAddToCart(product), [onAddToCart, product]);
   const handleWishlist = useCallback(
     () => onToggleWishlist(product.id),
@@ -45,20 +47,24 @@ const ProductCardComponent = ({
             {product.brand}
           </Text>
         </View>
-        <Pressable
-          testID={`wishlist-${product.id}`}
-          accessibilityRole="button"
-          accessibilityState={{selected: isWishlisted}}
-          accessibilityLabel={
-            isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`
-          }
-          onPress={handleWishlist}
-          hitSlop={12}
-          style={{width: 40, height: 40, alignItems: 'center', justifyContent: 'center'}}>
-          <Text variant="subtitle" color={isWishlisted ? 'danger' : 'textSecondary'}>
-            {isWishlisted ? '♥' : '♡'}
-          </Text>
-        </Pressable>
+        {wishlistEnabled ? (
+          <Pressable
+            testID={`wishlist-${product.id}`}
+            accessibilityRole="button"
+            accessibilityState={{selected: isWishlisted}}
+            accessibilityLabel={
+              isWishlisted
+                ? `Remove ${product.name} from wishlist`
+                : `Save ${product.name} to wishlist`
+            }
+            onPress={handleWishlist}
+            hitSlop={12}
+            style={{width: 40, height: 40, alignItems: 'center', justifyContent: 'center'}}>
+            <Text variant="subtitle" color={isWishlisted ? 'danger' : 'textSecondary'}>
+              {isWishlisted ? '♥' : '♡'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View

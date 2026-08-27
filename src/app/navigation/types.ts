@@ -19,10 +19,15 @@ export type RecordsStackParamList = {
   RecordDetail: {recordId: string};
 };
 
+export type SettingsStackParamList = {
+  Settings: undefined;
+};
+
 export type RootTabParamList = {
   ConsultTab: NavigatorScreenParams<ConsultationStackParamList>;
   ShopTab: NavigatorScreenParams<ShopStackParamList>;
   RecordsTab: NavigatorScreenParams<RecordsStackParamList>;
+  SettingsTab: NavigatorScreenParams<SettingsStackParamList>;
 };
 
 /** Makes `useNavigation()` typed everywhere without per-call generics. */

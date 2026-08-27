@@ -4,6 +4,7 @@ import {useQuery} from '@tanstack/react-query';
 import {useRoute, type RouteProp} from '@react-navigation/native';
 import {Badge, Card, Chip, Divider, EmptyState, Screen, Skeleton, Text} from '@ds/components';
 import {queryKeys} from '@core/api/queryClient';
+import {useFeatureFlag} from '@core/config/useFeatureFlag';
 import {AppError} from '@core/errors/AppError';
 import {useTheme} from '@ds/theme/ThemeProvider';
 import type {RecordsStackParamList} from '@app/navigation/types';
@@ -24,6 +25,7 @@ const titleCase = (value: string): string =>
 
 export const RecordDetailScreen = () => {
   const theme = useTheme();
+  const attachmentsEnabled = useFeatureFlag('recordsAttachmentPreview');
   const {params} = useRoute<RouteProp<RecordsStackParamList, 'RecordDetail'>>();
   const {recordId} = params;
 
@@ -99,13 +101,17 @@ export const RecordDetailScreen = () => {
           ) : null}
         </Card>
 
-        <Text
-          variant="title"
-          accessibilityRole="header"
-          style={{marginTop: theme.spacing.xl, marginBottom: theme.spacing.md}}>
-          Attachments
-        </Text>
-        <AttachmentPreview attachments={record.attachments} />
+        {attachmentsEnabled ? (
+          <>
+            <Text
+              variant="title"
+              accessibilityRole="header"
+              style={{marginTop: theme.spacing.xl, marginBottom: theme.spacing.md}}>
+              Attachments
+            </Text>
+            <AttachmentPreview attachments={record.attachments} />
+          </>
+        ) : null}
       </ScrollView>
     </Screen>
   );

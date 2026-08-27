@@ -14,7 +14,7 @@ All three modules are feature-complete: listing, search, multi-filter, sorting, 
 
 ### Bonus items implemented
 
-Feature flags · deep linking · secure local storage (port) · background sync (queue drains on reconnect) — four of the three required.
+Feature flags (with a remote-config entry point and a live toggle panel) · remote config · deep linking · secure local storage · background sync — five of the three required.
 
 ---
 
@@ -67,6 +67,7 @@ src/
 │
 ├── core/                   Framework-level, feature-agnostic infrastructure
 │   ├── api/                httpClient, React Query setup, response schema validation
+│   ├── auth/               Session store, token refresh, HTTP interceptor wiring
 │   ├── config/             Typed env access, feature flags
 │   ├── errors/             AppError taxonomy, ErrorBoundary
 │   ├── logging/            Scoped logger with pluggable transports
@@ -184,7 +185,7 @@ The mock server (`src/mocks/mockServer.ts`) injects, on every request, the failu
 | Empty responses | Empty body is a typed `parse` error, not silent `undefined` |
 | Partial responses | Zod validation at the boundary; `parseList` keeps the valid rows |
 | Invalid JSON | Caught in `parseBody`, surfaced as a `parse` error with a body preview |
-| Session expiration | `onUnauthorized` interceptor refreshes once and replays the request |
+| Session expiration | `onUnauthorized` refreshes once and replays the request; concurrent 401s coalesce into a single refresh, and a dead refresh token raises a global session gate |
 
 The chaos knobs (`latencyMs`, `failureRate`, `timeoutRate`, `emptyResponseRate`, `enabled`) are exported and tunable — tests disable them for determinism.
 
@@ -203,6 +204,8 @@ Booking-specific conflicts are enforced client-side before anything is queued: e
 - **Accessibility** — 48dp minimum touch targets, roles and states on every interactive element, `accessibilityLabel` on list rows, headers marked as headers, `maxFontSizeMultiplier` bounded so Dynamic Type does not break layouts, skeletons hidden from screen readers.
 - **Deep linking** — `amrutam://doctor/:id` and `https://amrutam.app/product/:id`, typed against the navigator param lists.
 - **Secure storage** — a `SecureStore` port for tokens, with an in-memory implementation so tests and Metro-only runs work without native modules.
+- **Session handling** — tokens live only in secure storage. `core/auth/` attaches them, refreshes on 401, coalesces concurrent refreshes into one request, and flips a global `SessionGate` when the refresh token is dead. Cached content stays readable behind the gate; only writes need a live session.
+- **Settings** — theme mode (light / dark / system, persisted), connection and sync-queue status with a manual drain, and a dev panel that toggles feature flags through the same `applyRemoteFlags` entry point a remote payload would use.
 
 ---
 
@@ -222,6 +225,8 @@ npm test
 | `useProductFilters.test.ts` | Multi-dimension counting, price-band clearing, full reset |
 | `useCart.test.ts` | Derived totals, quantity changes, free-delivery threshold crossing, memo stability |
 | `useRecordFilters.test.ts` | Type/tag/period counting, grouping treated as a view preference |
+| `session.test.ts` | Refresh success, concurrent-401 coalescing, re-refresh after settle, expiry on failure |
+| `featureFlags.test.ts` | Local defaults, remote overrides, subscriber re-render on a kill switch |
 | `utils.test.ts` | Backoff growth and cap, interval overlap, date helpers, timeout |
 | `booking.e2e.test.tsx` | End-to-end: load list → search → tap result → navigate to detail |
 

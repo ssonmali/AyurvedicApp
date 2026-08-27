@@ -12,6 +12,7 @@ import type {
   ConsultationStackParamList,
   RecordsStackParamList,
   RootTabParamList,
+  SettingsStackParamList,
   ShopStackParamList,
 } from './types';
 
@@ -37,10 +38,12 @@ const WishlistScreen = lazyScreen(() => import('@features/shop/screens/WishlistS
 const RecordDetailScreen = lazyScreen(
   () => import('@features/records/screens/RecordDetailScreen.lazy'),
 );
+const SettingsScreen = lazyScreen(() => import('@features/settings/screens/SettingsScreen.lazy'));
 
 const ConsultStack = createNativeStackNavigator<ConsultationStackParamList>();
 const ShopStack = createNativeStackNavigator<ShopStackParamList>();
 const RecordsStack = createNativeStackNavigator<RecordsStackParamList>();
+const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 const Tabs = createBottomTabNavigator<RootTabParamList>();
 
 /**
@@ -101,6 +104,17 @@ const RecordsNavigator = () =>
     </RecordsStack.Navigator>,
   );
 
+const SettingsNavigator = () =>
+  withBoundary(
+    <SettingsStack.Navigator>
+      <SettingsStack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{title: 'Settings'}}
+      />
+    </SettingsStack.Navigator>,
+  );
+
 export const RootNavigator = () => {
   const theme = useTheme();
   return (
@@ -125,6 +139,11 @@ export const RootNavigator = () => {
         name="RecordsTab"
         component={RecordsNavigator}
         options={{title: 'Records', tabBarAccessibilityLabel: 'Health records tab'}}
+      />
+      <Tabs.Screen
+        name="SettingsTab"
+        component={SettingsNavigator}
+        options={{title: 'Settings', tabBarAccessibilityLabel: 'Settings tab'}}
       />
     </Tabs.Navigator>
   );

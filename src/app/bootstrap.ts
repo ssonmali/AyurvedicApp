@@ -1,4 +1,6 @@
 import {createLogger} from '@core/logging/logger';
+import {installAuthInterceptors, setRefreshFn, useSessionStore} from '@core/auth';
+import {authApi} from '@features/auth/api/authApi';
 import {startSyncManager} from '@core/offline/syncManager';
 import {registerSyncHandler} from '@core/offline/syncQueue';
 import {doctorApi} from '@features/consultation/api/doctorApi';
@@ -14,6 +16,11 @@ const log = createLogger('bootstrap');
  * manager. Called once from `App`.
  */
 export const bootstrap = async (): Promise<() => void> => {
+  // Auth first: the HTTP client must be able to attach a token and refresh a
+  // dead session before any feature fires its first request.
+  setRefreshFn(authApi.refresh);
+  installAuthInterceptors();
+
   registerSyncHandler<{bookingId: string; slotId: string; doctorId: string}>(
     'booking.create',
     async payload => {
@@ -31,6 +38,7 @@ export const bootstrap = async (): Promise<() => void> => {
   });
 
   await Promise.all([
+    useSessionStore.getState().hydrate(),
     useCartStore.getState().hydrate(),
     useWishlistStore.getState().hydrate(),
     useBookingStore.getState().hydrate(),
