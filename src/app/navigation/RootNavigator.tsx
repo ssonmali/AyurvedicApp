@@ -129,7 +129,7 @@ const tabIcon =
     <Icon name={focused ? activeName : name} rawColor={color} size={22} />
   );
 
-const TAB_BAR_VERTICAL_PADDING = 6;
+const TAB_BAR_VERTICAL_PADDING = 2;
 const TAB_BAR_CONTENT_HEIGHT = 56;
 
 export const RootNavigator = () => {
