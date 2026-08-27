@@ -1,4 +1,6 @@
 export {DoctorListScreen} from './screens/DoctorListScreen';
+export {DoctorDetailScreen} from './screens/DoctorDetailScreen';
+export {UpcomingConsultationsScreen} from './screens/UpcomingConsultationsScreen';
 export {
   useBookingStore,
   selectUpcomingBookings,

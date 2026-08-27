@@ -148,7 +148,7 @@ The datasets are the design constraint: 5,000 doctors, 20,000 products, 10,000 r
 
 **Selectors.** Zustand selectors return primitives (`selectCartItemCount`) so a badge re-renders on count change only, not on any cart mutation. The wishlist is a `Set` for O(1) membership across 20k rows.
 
-**Lazy loading.** Each tab's list screen loads eagerly; everything behind a tap — doctor detail, product detail, cart, checkout, wishlist, record detail — is wrapped in `lazyScreen` (`React.lazy` + `Suspense` with a skeleton fallback). Metro ships one bundle, so this is not code splitting, but it does keep those screens' module graphs out of the work done before the first frame.
+**Screens are statically imported, deliberately.** An earlier version wrapped every screen behind a tap in `React.lazy` + `Suspense`. On Expo SDK 54 that was a mistake: Metro compiles `import()` into `loadBundleAsync`, which fetches a separate chunk over the dev server. Any rebuild renumbers module IDs, so an app holding older chunks crashes with `Requiring unknown module "1205"` and an unresolvable lazy element. It was removed — a crash class in exchange for deferred module evaluation is a bad trade, and the real performance work here is virtualization, memoization, debouncing and pagination, none of which depend on it.
 
 **Animation.** Skeleton pulses run on the native driver, costing nothing on the JS thread while lists are loading.
 

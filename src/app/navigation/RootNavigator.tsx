@@ -6,10 +6,21 @@ import {ErrorBoundary} from '@core/errors/ErrorBoundary';
 import {EmptyState} from '@ds/components/EmptyState';
 import {Icon, type IconName} from '@ds/components/Icon';
 import {useTheme} from '@ds/theme/ThemeProvider';
-import {DoctorListScreen} from '@features/consultation';
-import {ProductListScreen} from '@features/shop';
-import {TimelineScreen} from '@features/records';
-import {lazyScreen} from './lazyScreen';
+import {
+  DoctorDetailScreen,
+  DoctorListScreen,
+  UpcomingConsultationsScreen,
+} from '@features/consultation';
+import {
+  CartScreen,
+  CheckoutSummaryScreen,
+  OrdersScreen,
+  ProductDetailScreen,
+  ProductListScreen,
+  WishlistScreen,
+} from '@features/shop';
+import {RecordDetailScreen, TimelineScreen} from '@features/records';
+import {SettingsScreen} from '@features/settings';
 import type {
   ConsultationStackParamList,
   RecordsStackParamList,
@@ -17,31 +28,6 @@ import type {
   SettingsStackParamList,
   ShopStackParamList,
 } from './types';
-
-/**
- * List screens are the entry point of each tab and load eagerly. Everything
- * behind a tap is deferred — see `lazyScreen` for why that helps even though
- * Metro ships a single bundle.
- */
-const DoctorDetailScreen = lazyScreen(
-  () => import('@features/consultation/screens/DoctorDetailScreen.lazy'),
-);
-const UpcomingConsultationsScreen = lazyScreen(
-  () => import('@features/consultation/screens/UpcomingConsultationsScreen.lazy'),
-);
-const ProductDetailScreen = lazyScreen(
-  () => import('@features/shop/screens/ProductDetailScreen.lazy'),
-);
-const CartScreen = lazyScreen(() => import('@features/shop/screens/CartScreen.lazy'));
-const CheckoutSummaryScreen = lazyScreen(
-  () => import('@features/shop/screens/CheckoutSummaryScreen.lazy'),
-);
-const WishlistScreen = lazyScreen(() => import('@features/shop/screens/WishlistScreen.lazy'));
-const OrdersScreen = lazyScreen(() => import('@features/shop/screens/OrdersScreen.lazy'));
-const RecordDetailScreen = lazyScreen(
-  () => import('@features/records/screens/RecordDetailScreen.lazy'),
-);
-const SettingsScreen = lazyScreen(() => import('@features/settings/screens/SettingsScreen.lazy'));
 
 const ConsultStack = createNativeStackNavigator<ConsultationStackParamList>();
 const ShopStack = createNativeStackNavigator<ShopStackParamList>();
