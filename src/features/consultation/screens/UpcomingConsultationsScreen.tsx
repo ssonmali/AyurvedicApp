@@ -2,13 +2,16 @@ import React, {useCallback, useState} from 'react';
 import {View} from 'react-native';
 import {Button, EmptyState, Screen, Sheet, Text} from '@ds/components';
 import {useTheme} from '@ds/theme/ThemeProvider';
+import {useShallow} from 'zustand/react/shallow';
 import {BookingCard} from '../components/BookingCard';
 import {useBooking} from '../hooks/useBooking';
 import {selectUpcomingBookings, useBookingStore} from '../store/bookingStore';
 
 export const UpcomingConsultationsScreen = () => {
   const theme = useTheme();
-  const bookings = useBookingStore(selectUpcomingBookings);
+  // useShallow is required: the selector builds a new array each call, so
+  // Zustand's default reference equality would never match.
+  const bookings = useBookingStore(useShallow(selectUpcomingBookings));
   const {cancelBooking} = useBooking();
   const [pendingCancelId, setPendingCancelId] = useState<string | null>(null);
 

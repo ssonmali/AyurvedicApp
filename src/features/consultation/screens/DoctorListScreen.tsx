@@ -12,7 +12,7 @@ import {DoctorCard} from '../components/DoctorCard';
 import {DoctorFilterSheet} from '../components/DoctorFilterSheet';
 import {useDoctorFilters} from '../hooks/useDoctorFilters';
 import {useDoctors} from '../hooks/useDoctors';
-import {selectUpcomingBookings, useBookingStore} from '../store/bookingStore';
+import {selectUpcomingBookingCount, useBookingStore} from '../store/bookingStore';
 import type {Doctor} from '../types';
 
 const SKELETON_ROW_HEIGHT = 132;
@@ -35,7 +35,7 @@ export const DoctorListScreen = () => {
   const {doctors, total, isLoading, isRefreshing, refresh, loadMore} =
     useDoctors(effectiveFilters);
 
-  const upcomingCount = useBookingStore(state => selectUpcomingBookings(state).length);
+  const upcomingCount = useBookingStore(selectUpcomingBookingCount);
 
   const openDoctor = useCallback(
     (doctorId: string) => navigation.navigate('DoctorDetail', {doctorId}),

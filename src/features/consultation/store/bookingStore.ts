@@ -104,9 +104,23 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   },
 }));
 
-/** Selector: derived, sorted, and excludes anything already in the past. */
+const isUpcoming = (booking: Booking): boolean =>
+  booking.status !== 'cancelled' && booking.status !== 'failed' && !isPast(booking.startsAt);
+
+/**
+ * Derived, sorted, and excludes anything already in the past.
+ *
+ * This allocates a new array on every call, so it MUST be read through
+ * `useShallow` — subscribing to it with Zustand's default reference equality
+ * re-renders forever. `selectUpcomingBookingCount` exists for the common case
+ * of only wanting the number.
+ */
 export const selectUpcomingBookings = (state: BookingState): readonly Booking[] =>
   state.bookings
-    .filter(b => b.status !== 'cancelled' && b.status !== 'failed' && !isPast(b.startsAt))
+    .filter(isUpcoming)
     .slice()
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+
+/** Primitive-returning counterpart — safe to subscribe to directly. */
+export const selectUpcomingBookingCount = (state: BookingState): number =>
+  state.bookings.reduce((count, booking) => (isUpcoming(booking) ? count + 1 : count), 0);
